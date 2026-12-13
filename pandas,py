@@ -1,0 +1,135 @@
+import pandas as pd
+import numpy as np
+
+df = pd.read_csv("billionaires.csv")
+
+print(df.head())
+print(df.info())
+
+#1. Extract first name of each political leader
+
+df['leader_first_name'] = (
+    df['political_leader'].str.strip().str.split().str[0]
+)
+
+print(df[['political_leader', 'leader_first_name']].head())
+
+#2. Extract four-digit year and preserve missing values
+
+df['power_start_year'] = pd.to_numeric(
+    df['political_leader'].str.extract(r'(\d{4})')[0],
+    errors='coerce'
+)
+
+print(df['power_start_year'])
+
+#3. Calculate years in power using 2026
+
+df['years_in_power'] = 2026 - df['power_start_year']
+
+print(df[['power_start_year', 'years_in_power']].head())
+
+#4. Create leader_experience
+
+def experience(years):
+    if pd.isna(years):
+        return np.nan
+    elif years < 5:
+        return 'Beginner'
+    elif years <= 10:
+        return 'Intermediate'
+    else:
+        return 'Experienced'
+
+df['leader_experience'] = df['years_in_power'].apply(experience)
+
+print(df['leader_experience'])
+
+#5. Display billionaire records where country is India
+
+india = df[df['country_long'] == 'India']
+
+print(india)
+
+
+#6. Count billionaire records in each continent
+
+print(df['continent'].value_counts())
+
+
+#7. Find top 5 countries by billionaire record count
+
+top5 = df['country_long'].value_counts().head(5)
+
+print(top5)
+
+#8. Create is_top_10_military
+
+df['military_rank'] = pd.to_numeric(
+    df['military_rank'], errors='coerce'
+)
+
+df['is_top_10_military'] = (
+    df['military_rank'].between(1, 10)
+    .fillna(False)
+    .astype(int)
+)
+
+print(df[['military_rank', 'is_top_10_military']].head())
+
+#9. Find leaders whose tenure started after 2020
+
+result = df[df['power_start_year'] > 2020]
+
+print(result)
+
+#10. Find continent with lowest average military rank
+
+avg_rank = df.groupby('continent')['military_rank'].mean()
+
+print(avg_rank.sort_values().head(1))
+
+#11. Create city_country
+
+df['city_country'] = (
+    df['city'].fillna('').astype(str) + ', ' +
+    df['country_long'].fillna('').astype(str)
+)
+
+print(df['city_country'])
+
+#12. Count unique political leader names
+
+unique_count = df['political_leader'].nunique()
+
+print("Unique Political Leaders:", unique_count)
+
+#13. Display records where currency is USD (ignore case)
+
+usd = df[
+    df['currency'].astype('string').str.strip().str.upper() == 'USD'
+]
+
+print(usd)
+
+#14. Create leader_tenure_group
+
+def tenure_group(years):
+    if pd.isna(years):
+        return 'Unknown'
+    elif years < 5:
+        return 'Short'
+    elif years <= 10:
+        return 'Medium'
+    else:
+        return 'Long'
+
+df['leader_tenure_group'] = df['years_in_power'].apply(tenure_group)
+
+print(df['leader_tenure_group'])
+
+#15. Export final dataset to CSV without index
+
+df.to_csv("final_engineered_dataset.csv", index=False)
+
+print("Dataset exported successfully!")
